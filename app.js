@@ -3,13 +3,12 @@
    ────────────────────────────────────────────────────────── */
 
 // ── Recurring defaults (bump version to reset users to new schedule) ──
-const RECURRING_VERSION = 5;
+const RECURRING_VERSION = 6;
 
 // 0=Ne, 1=Po, 2=Út, 3=St, 4=Čt, 5=Pá, 6=So
 const DEFAULT_RECURRING = [
-    { text: 'Redakce – článek 1',  days: [1],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
-    { text: 'Redakce – článek 2',  days: [1],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
-    { text: 'Redakce',             days: [2, 3, 4, 5],    intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Redakce – článek 1',  days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Redakce – článek 2',  days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: null },
     { text: 'Reddit',              days: [1, 3, 5],       intervalDays: null, startDate: null, monthDay: null, reminder: null },
     { text: 'Nadace',              days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: null },
     { text: 'Článek na Energy',    days: [3],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
