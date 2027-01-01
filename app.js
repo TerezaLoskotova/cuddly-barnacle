@@ -2,6 +2,53 @@
    Hlasový deník úkolů — app.js
    ────────────────────────────────────────────────────────── */
 
+// ── Recurring defaults (bump version to reset users to new schedule) ──
+const RECURRING_VERSION = 2;
+
+// 0=Ne, 1=Po, 2=Út, 3=St, 4=Čt, 5=Pá, 6=So
+const DEFAULT_RECURRING = [
+    { text: 'Redakce – článek 1',  days: [1],          intervalDays: null, startDate: null, reminder: null },
+    { text: 'Redakce – článek 2',  days: [1],          intervalDays: null, startDate: null, reminder: null },
+    { text: 'Redakce',             days: [2, 3, 4, 5], intervalDays: null, startDate: null, reminder: null },
+    { text: 'Reddit',              days: [1, 3, 5],    intervalDays: null, startDate: null, reminder: null },
+    { text: 'Nadace',              days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, reminder: null },
+    { text: 'Článek na Energy',    days: [3],          intervalDays: null, startDate: null, reminder: null },
+    { text: 'Článek na Petrika',   days: [3],          intervalDays: null, startDate: null, reminder: null },
+    { text: 'Článek na můj web',   days: null,         intervalDays: 14,   startDate: '2027-01-17', reminder: null },
+];
+
+function initDefaultRecurring() {
+    const storedV = parseInt(localStorage.getItem('vd_recurring_v') || '0', 10);
+    if (storedV >= RECURRING_VERSION) return;
+
+    // Remove spawned tasks that belonged to old recurring templates
+    const oldIds = new Set(state.recurring.map(r => r.id));
+    state.tasks = state.tasks.filter(t => !t.recurringId || !oldIds.has(t.recurringId));
+
+    // Replace with new defaults
+    const now = Date.now();
+    state.recurring = DEFAULT_RECURRING.map(d => {
+        const rec = {
+            id:           uid(),
+            text:         d.text,
+            reminder:     d.reminder,
+            active:       true,
+            spawnedDates: [],
+            createdAt:    now,
+        };
+        if (d.intervalDays) {
+            rec.intervalDays = d.intervalDays;
+            rec.startDate    = d.startDate;
+        } else {
+            rec.days = d.days;
+        }
+        return rec;
+    });
+
+    localStorage.setItem('vd_recurring_v', String(RECURRING_VERSION));
+    save();
+}
+
 // ── State ─────────────────────────────────────────────────
 const PARISH_DEFAULT_ITEMS = [
     { id: 'p1',  text: 'Zavolat tiskárně',                     half: 1 },
@@ -1600,6 +1647,7 @@ function navigateDate(delta) {
 
 // ── Init ───────────────────────────────────────────────────
 function init() {
+    initDefaultRecurring();
     cleanupOrphanedRecurringTasks();
     spawnRecurringTasks();
     renderDateNav();
