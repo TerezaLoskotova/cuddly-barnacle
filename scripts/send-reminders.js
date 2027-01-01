@@ -16,6 +16,12 @@ admin.initializeApp({
 const db        = admin.firestore();
 const messaging = admin.messaging();
 
+// ── Helpers ────────────────────────────────────────────────
+function fmtH(n) {
+    if (!n || n === 0) return '0';
+    return n % 1 === 0 ? String(n) : parseFloat(n.toFixed(2)).toString();
+}
+
 // ── Prague local time helpers ──────────────────────────────
 function getPragueTime() {
     const now  = new Date();
@@ -123,6 +129,9 @@ async function main() {
 
     // Daily summary push
     await sendDailySummary(todayStr, totalMinutes);
+
+    // Friday 19:00 weekly hours summary
+    await sendWeeklyHoursSummary(todayStr, totalMinutes);
 }
 
 async function sendDailySummary(todayStr, totalMinutes) {
@@ -157,6 +166,53 @@ async function sendDailySummary(todayStr, totalMinutes) {
 
     await db.collection('settings').doc('user').update({ summaryFiredDate: todayStr });
     console.log(`✓ Sent daily summary notification (summaryTime: ${s.summaryTime}).`);
+}
+
+async function sendWeeklyHoursSummary(todayStr, totalMinutes) {
+    // Only on Fridays at or after 19:00 Prague time
+    const [y, mo, da] = todayStr.split('-').map(Number);
+    const isFriday = new Date(y, mo - 1, da).getDay() === 5;
+    if (!isFriday) return;
+    if (totalMinutes < 19 * 60) return;
+
+    const settingsDoc = await db.collection('settings').doc('user').get();
+    if (!settingsDoc.exists) return;
+    const s = settingsDoc.data();
+    if (!s.token) return;
+    if (s.weeklyHoursFiredDate === todayStr) return; // already sent this Friday
+
+    const c = (s.hoursCache) || {};
+    let body;
+    if (c.weekReddit != null || c.weekNadace != null) {
+        const wr = fmtH(c.weekReddit || 0);
+        const wn = fmtH(c.weekNadace || 0);
+        const mr = fmtH(c.monthReddit || 0);
+        const mn = fmtH(c.monthNadace || 0);
+        body = `Týden: Reddit ${wr} h, Nadace ${wn} h · Měsíc: Reddit ${mr}/18 h, Nadace ${mn}/80 h`;
+    } else {
+        body = 'Nezapomněla jsi zapsat hodiny tento týden?';
+    }
+
+    await messaging.send({
+        token: s.token,
+        notification: {
+            title: 'Týdenní přehled hodin 📊',
+            body,
+        },
+        webpush: {
+            notification: {
+                icon:               '/cuddly-barnacle/icon-192.png',
+                badge:              '/cuddly-barnacle/icon-192.png',
+                requireInteraction: false,
+            },
+            fcm_options: {
+                link: 'https://terezaloskotova.github.io/cuddly-barnacle/',
+            },
+        },
+    }).catch(err => console.error('✗ Weekly hours push failed:', err.message));
+
+    await db.collection('settings').doc('user').update({ weeklyHoursFiredDate: todayStr });
+    console.log(`✓ Sent weekly hours summary: ${body}`);
 }
 
 main().catch(err => {

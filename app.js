@@ -1933,6 +1933,22 @@ function init() {
         save();
         renderHoursModal();
         showInAppAlert('Uloženo ✓');
+
+        // Sync weekly+monthly totals to Firestore so the Friday summary can include real numbers
+        if (typeof db !== 'undefined' && db) {
+            const wk = sumHours(getWeekDates(today));
+            const mo = sumHours(getMonthDates(today.slice(0, 7)));
+            db.collection('settings').doc('user').set({
+                hoursCache: {
+                    weekReddit:  wk.reddit,
+                    weekNadace:  wk.nadace,
+                    monthReddit: mo.reddit,
+                    monthNadace: mo.nadace,
+                    monthStr:    today.slice(0, 7),
+                    savedAt:     Date.now(),
+                },
+            }, { merge: true }).catch(() => {});
+        }
     });
 
     // Day picker buttons
