@@ -234,27 +234,28 @@ main {
 .quick-add-bar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
+    gap: 10px;
+    padding: 12px 14px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
 }
 .quick-add-input {
     flex: 1;
     margin-bottom: 0;
-    height: 44px;
+    height: 52px;
+    font-size: 1rem;
 }
 .quick-time-btn {
     flex-shrink: 0;
     color: var(--text-muted);
-    padding: 6px;
+    padding: 8px;
 }
 .quick-time-btn.active { color: var(--accent); }
 .quick-add-confirm {
     flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
     background: var(--accent);
     color: #fff;
     border: none;
@@ -267,36 +268,35 @@ main {
 .quick-time-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 14px 10px;
+    gap: 12px;
+    padding: 8px 14px 12px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
 }
 .quick-time-label {
-    font-size: 13px;
+    font-size: 1rem;
+    font-weight: 600;
     color: var(--text-muted);
     white-space: nowrap;
 }
 
-.form-row { margin-bottom: 10px; }
+.form-row { margin-bottom: 14px; }
 .form-row:last-child { margin-bottom: 0; }
 
 .form-row-split {
     display: flex;
-    gap: 12px;
-    align-items: flex-end;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .edit-field {
-    flex: 1;
-    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
 }
 
 .edit-field-label {
-    font-size: 0.85rem;
+    font-size: 1rem;
     color: var(--text-muted);
     font-weight: 600;
 }
@@ -308,14 +308,17 @@ main {
 .form-row label {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.9rem;
+    gap: 10px;
+    font-size: 1rem;
     color: var(--text-muted);
     font-weight: 500;
 }
 
-.form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.form-actions .btn-primary { flex: 1; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.form-actions .btn-primary { flex: 1 1 100%; }
+.form-actions .btn-outline  { flex: 1; }
+.form-actions .btn-ghost    { flex: 1; }
+.form-actions .btn-delete-task { flex: 1 1 100%; }
 
 /* ── Tasks section ─────────────────────────────────────── */
 #tasks-section {
@@ -452,10 +455,10 @@ main {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 9px 18px;
-    border-radius: 8px;
+    padding: 12px 20px;
+    border-radius: 10px;
     border: none;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
     transition: background .15s, transform .1s, opacity .15s;
@@ -515,10 +518,10 @@ footer {
 /* ── Input ─────────────────────────────────────────────── */
 .input {
     width: 100%;
-    padding: 10px 12px;
+    padding: 12px 14px;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 16px;
+    border-radius: 10px;
+    font-size: 17px;
     background: var(--bg);
     color: var(--text);
     outline: none;
@@ -529,12 +532,12 @@ footer {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(29,78,216,.12);
 }
-.input-time { width: auto; min-width: 110px; max-width: 170px; padding: 9px 12px; }
+.input-time { width: auto; min-width: 130px; max-width: 200px; }
 
 /* Android Chrome fix: time/date inputs collapse to 0 height in flex containers */
 input[type="time"],
 input[type="date"] {
-    min-height: 46px;
+    min-height: 52px;
     display: block;
     box-sizing: border-box;
     max-width: 100%;
@@ -633,7 +636,7 @@ input[type="date"] {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
     margin-bottom: 6px;
 }
@@ -641,21 +644,21 @@ input[type="date"] {
 .settings-toggle-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    font-size: 0.9rem;
+    gap: 12px;
+    font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
 }
 .settings-toggle-row input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     accent-color: var(--primary);
     flex-shrink: 0;
 }
 
 .settings-hint {
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     color: var(--text-muted);
     margin-bottom: 16px;
     line-height: 1.5;
@@ -1358,11 +1361,11 @@ input[type="date"] {
 .edit-priority-label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.88rem;
+    gap: 10px;
+    font-size: 1rem;
     color: var(--text-muted);
+    font-weight: 600;
     cursor: pointer;
-    white-space: nowrap;
 }
 
 /* ── Icon size overrides ───────────────────────────────── */
