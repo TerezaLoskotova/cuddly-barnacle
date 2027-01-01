@@ -3,18 +3,19 @@
    ────────────────────────────────────────────────────────── */
 
 // ── Recurring defaults (bump version to reset users to new schedule) ──
-const RECURRING_VERSION = 2;
+const RECURRING_VERSION = 3;
 
 // 0=Ne, 1=Po, 2=Út, 3=St, 4=Čt, 5=Pá, 6=So
 const DEFAULT_RECURRING = [
-    { text: 'Redakce – článek 1',  days: [1],          intervalDays: null, startDate: null, reminder: null },
-    { text: 'Redakce – článek 2',  days: [1],          intervalDays: null, startDate: null, reminder: null },
-    { text: 'Redakce',             days: [2, 3, 4, 5], intervalDays: null, startDate: null, reminder: null },
-    { text: 'Reddit',              days: [1, 3, 5],    intervalDays: null, startDate: null, reminder: null },
-    { text: 'Nadace',              days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, reminder: null },
-    { text: 'Článek na Energy',    days: [3],          intervalDays: null, startDate: null, reminder: null },
-    { text: 'Článek na Petrika',   days: [3],          intervalDays: null, startDate: null, reminder: null },
-    { text: 'Článek na můj web',   days: null,         intervalDays: 14,   startDate: '2027-01-17', reminder: null },
+    { text: 'Redakce – článek 1',  days: [1],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Redakce – článek 2',  days: [1],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Redakce',             days: [2, 3, 4, 5],    intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Reddit',              days: [1, 3, 5],       intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Nadace',              days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Článek na Energy',    days: [3],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Článek na Petrika',   days: [3],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
+    { text: 'Článek na můj web',   days: null,            intervalDays: 14,   startDate: '2027-01-17', monthDay: null, reminder: null },
+    { text: 'Měsíčník',            days: null,            intervalDays: null, startDate: null, monthDay: 7,    reminder: null },
 ];
 
 function initDefaultRecurring() {
@@ -39,6 +40,8 @@ function initDefaultRecurring() {
         if (d.intervalDays) {
             rec.intervalDays = d.intervalDays;
             rec.startDate    = d.startDate;
+        } else if (d.monthDay) {
+            rec.monthDay = d.monthDay;
         } else {
             rec.days = d.days;
         }
@@ -826,6 +829,23 @@ function addRecurringInterval(text, reminder, intervalDays, startDate) {
     renderRecurring();
 }
 
+function addRecurringMonthly(text, reminder, monthDay) {
+    if (!text.trim() || monthDay < 1 || monthDay > 31) return;
+    const rec = {
+        id:           uid(),
+        text:         text.trim(),
+        reminder:     reminder || null,
+        monthDay,
+        active:       true,
+        spawnedDates: [],
+        createdAt:    Date.now(),
+    };
+    state.recurring.push(rec);
+    save();
+    spawnRecurringTasks();
+    renderRecurring();
+}
+
 function deleteRecurring(id) {
     state.recurring = state.recurring.filter(r => r.id !== id);
     state.tasks     = state.tasks.filter(t => t.recurringId !== id);
@@ -861,6 +881,8 @@ function spawnRecurringForDate(dateStr) {
 
         const due = rec.intervalDays
             ? isIntervalDue(rec, dateStr)
+            : rec.monthDay
+            ? new Date(dateStr + 'T00:00:00').getDate() === rec.monthDay
             : (rec.days || []).includes(dayOfWeek);
         if (!due) return;
 
@@ -921,6 +943,8 @@ function renderRecurring() {
         const timeStr = rec.reminder ? ` v ${rec.reminder}` : '';
         const scheduleStr = rec.intervalDays
             ? `každých ${rec.intervalDays} dní od ${rec.startDate}`
+            : rec.monthDay
+            ? `každý měsíc ${rec.monthDay}. den`
             : daysLabel(rec.days || []);
 
         li.innerHTML = `
@@ -1803,24 +1827,21 @@ function init() {
     // Add recurring manually
     // Recurring mode toggle
     let recurringMode = 'weekly';
-    document.getElementById('rec-mode-weekly').addEventListener('click', () => {
-        recurringMode = 'weekly';
-        document.getElementById('rec-mode-weekly').classList.add('active');
-        document.getElementById('rec-mode-interval').classList.remove('active');
-        document.getElementById('rec-weekly-section').classList.remove('hidden');
-        document.getElementById('rec-interval-section').classList.add('hidden');
-    });
-    document.getElementById('rec-mode-interval').addEventListener('click', () => {
-        recurringMode = 'interval';
-        document.getElementById('rec-mode-interval').classList.add('active');
-        document.getElementById('rec-mode-weekly').classList.remove('active');
-        document.getElementById('rec-interval-section').classList.remove('hidden');
-        document.getElementById('rec-weekly-section').classList.add('hidden');
-        // Default start date to tomorrow
-        if (!document.getElementById('rec-interval-start').value) {
+
+    function setRecurringMode(mode) {
+        recurringMode = mode;
+        ['weekly', 'interval', 'monthly'].forEach(m => {
+            document.getElementById(`rec-mode-${m}`).classList.toggle('active', m === mode);
+            document.getElementById(`rec-${m}-section`).classList.toggle('hidden', m !== mode);
+        });
+        if (mode === 'interval' && !document.getElementById('rec-interval-start').value) {
             document.getElementById('rec-interval-start').value = addDays(todayStr(), 1);
         }
-    });
+    }
+
+    document.getElementById('rec-mode-weekly').addEventListener('click',   () => setRecurringMode('weekly'));
+    document.getElementById('rec-mode-interval').addEventListener('click', () => setRecurringMode('interval'));
+    document.getElementById('rec-mode-monthly').addEventListener('click',  () => setRecurringMode('monthly'));
 
     document.getElementById('confirm-recurring').addEventListener('click', () => {
         const text = document.getElementById('rec-task-input').value.trim();
@@ -1832,6 +1853,9 @@ function init() {
             const start = document.getElementById('rec-interval-start').value;
             if (!start) { showInAppAlert('Vyber datum začátku.'); return; }
             addRecurringInterval(text, time, days, start);
+        } else if (recurringMode === 'monthly') {
+            const day = parseInt(document.getElementById('rec-monthly-day').value) || 7;
+            addRecurringMonthly(text, time, day);
         } else {
             const selDays = getSelectedDays();
             if (selDays.length === 0) { showInAppAlert('Vyber alespoň jeden den.'); return; }
