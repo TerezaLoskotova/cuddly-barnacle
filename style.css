@@ -230,21 +230,52 @@ main {
 }
 
 /* ── Manual toggle row ────────────────────────────────── */
-#manual-toggle-row {
+/* ── Quick add bar ─────────────────────────────────────── */
+.quick-add-bar {
     display: flex;
-    justify-content: center;
-    padding: 10px 16px;
-    border-bottom: 1px solid var(--border);
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
     background: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
-
-/* ── Manual form ───────────────────────────────────────── */
-.card {
+.quick-add-input {
+    flex: 1;
+    margin-bottom: 0;
+    height: 44px;
+}
+.quick-time-btn {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    padding: 6px;
+}
+.quick-time-btn.active { color: var(--accent); }
+.quick-add-confirm {
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.quick-add-confirm:active { opacity: .8; }
+.quick-time-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px 10px;
     background: var(--surface);
-    border-radius: 0;
-    padding: 16px 20px;
-    box-shadow: none;
     border-bottom: 1px solid var(--border);
+}
+.quick-time-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
 }
 
 .form-row { margin-bottom: 10px; }
@@ -1261,7 +1292,6 @@ input[type="date"] {
 .task-tomorrow svg, .task-edit svg { width: 32px; height: 32px; }
 .star-btn svg { width: 32px; height: 32px; }
 footer .btn svg { width: 36px; height: 36px; }
-#add-manual-btn svg { width: 18px; height: 18px; }
 
 /* ── Utilities ─────────────────────────────────────────── */
 .hidden { display: none !important; }

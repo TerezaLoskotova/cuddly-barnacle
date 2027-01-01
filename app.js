@@ -3,7 +3,7 @@
    ────────────────────────────────────────────────────────── */
 
 // ── Recurring defaults (bump version to reset users to new schedule) ──
-const RECURRING_VERSION = 3;
+const RECURRING_VERSION = 4;
 
 // 0=Ne, 1=Po, 2=Út, 3=St, 4=Čt, 5=Pá, 6=So
 const DEFAULT_RECURRING = [
@@ -16,6 +16,7 @@ const DEFAULT_RECURRING = [
     { text: 'Článek na Petrika',   days: [3],             intervalDays: null, startDate: null, monthDay: null, reminder: null },
     { text: 'Článek na můj web',   days: null,            intervalDays: 14,   startDate: '2027-01-17', monthDay: null, reminder: null },
     { text: 'Měsíčník',            days: null,            intervalDays: null, startDate: null, monthDay: 7,    reminder: null },
+    { text: 'Kontrola úkolů',      days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: '11:45' },
 ];
 
 function initDefaultRecurring() {
@@ -49,6 +50,18 @@ function initDefaultRecurring() {
     });
 
     localStorage.setItem('vd_recurring_v', String(RECURRING_VERSION));
+    save();
+}
+
+function initSeedNotes() {
+    if (localStorage.getItem('vd_notes_seeded')) return;
+    state.notes.unshift({
+        id:        uid(),
+        text:      'Předělat můj web',
+        date:      todayStr(),
+        createdAt: Date.now(),
+    });
+    localStorage.setItem('vd_notes_seeded', '1');
     save();
 }
 
@@ -1172,28 +1185,27 @@ function renderNotes() {
     const empty = document.getElementById('note-empty-state');
     if (!list) return;
 
-    const notes = state.notes.filter(n => n.date === state.currentDate);
     list.innerHTML = '';
 
-    if (notes.length === 0) {
+    if (state.notes.length === 0) {
         empty.classList.remove('hidden');
         return;
     }
     empty.classList.add('hidden');
 
-    const sorted = [...notes].sort((a, b) => a.createdAt - b.createdAt);
+    const sorted = [...state.notes].sort((a, b) => b.createdAt - a.createdAt);
     sorted.forEach(note => {
         const li = document.createElement('li');
         li.className = 'note-item';
         li.dataset.id = note.id;
 
-        const time = new Date(note.createdAt);
-        const timeStr = `${String(time.getHours()).padStart(2,'0')}:${String(time.getMinutes()).padStart(2,'0')}`;
+        const d = new Date(note.createdAt);
+        const dateLabel = d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
         li.innerHTML = `
             <div class="note-body">
                 <div class="note-text">${escHtml(note.text)}</div>
-                <div class="note-time">${timeStr}</div>
+                <div class="note-time">${dateLabel}</div>
             </div>
             <button class="task-delete" data-id="${note.id}" aria-label="Smazat">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1225,6 +1237,16 @@ function switchTab(tab) {
     document.getElementById('tasks-section').classList.toggle('hidden', tab !== 'tasks');
     document.getElementById('notes-section').classList.toggle('hidden', tab !== 'notes');
     document.getElementById('parish-section').classList.toggle('hidden', tab !== 'parish');
+
+    // Adapt quick-add bar for context
+    const isNotes = tab === 'notes';
+    document.getElementById('manual-task-input').placeholder = isNotes ? 'Přidat nápad…' : 'Přidat úkol…';
+    document.getElementById('quick-time-toggle').classList.toggle('hidden', isNotes);
+    if (isNotes) {
+        document.getElementById('quick-time-row').classList.add('hidden');
+        document.getElementById('quick-time-toggle').classList.remove('active');
+    }
+
     if (tab === 'parish') renderParish();
 }
 
@@ -1672,6 +1694,7 @@ function navigateDate(delta) {
 // ── Init ───────────────────────────────────────────────────
 function init() {
     initDefaultRecurring();
+    initSeedNotes();
     cleanupOrphanedRecurringTasks();
     spawnRecurringTasks();
     renderDateNav();
@@ -1697,16 +1720,18 @@ function init() {
     document.getElementById('discard-voice').addEventListener('click',  discardVoice);
 
     // Manual add
-    document.getElementById('add-manual-btn').addEventListener('click', () => {
-        document.getElementById('manual-form').classList.toggle('hidden');
-        document.getElementById('manual-task-input').focus();
+    // Quick-add bar
+    document.getElementById('quick-time-toggle').addEventListener('click', () => {
+        const row = document.getElementById('quick-time-row');
+        const btn = document.getElementById('quick-time-toggle');
+        const hidden = row.classList.toggle('hidden');
+        btn.classList.toggle('active', !hidden);
     });
 
     document.getElementById('confirm-manual').addEventListener('click', () => {
         const text     = document.getElementById('manual-task-input').value.trim();
         const reminder = document.getElementById('manual-time-input').value || null;
         if (!text) return;
-        // Check if we're in notes tab
         if (state.activeTab === 'notes') {
             addNote(text);
         } else {
@@ -1714,15 +1739,12 @@ function init() {
         }
         document.getElementById('manual-task-input').value = '';
         document.getElementById('manual-time-input').value = '';
-        document.getElementById('manual-form').classList.add('hidden');
+        document.getElementById('quick-time-row').classList.add('hidden');
+        document.getElementById('quick-time-toggle').classList.remove('active');
     });
 
     document.getElementById('manual-task-input').addEventListener('keydown', e => {
         if (e.key === 'Enter') document.getElementById('confirm-manual').click();
-    });
-
-    document.getElementById('cancel-manual').addEventListener('click', () => {
-        document.getElementById('manual-form').classList.add('hidden');
     });
 
     // Date nav

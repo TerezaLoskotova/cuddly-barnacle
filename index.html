@@ -13,7 +13,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
     <title>Můj itinerář</title>
-    <link rel="stylesheet" href="style.css?v=20">
+    <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
     <div id="app">
@@ -92,33 +92,27 @@
                 </div>
             </section>
 
-            <!-- ── Manual add toggle ── -->
-            <div id="manual-toggle-row">
-                <button id="add-manual-btn" class="btn btn-outline btn-sm">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <!-- ── Quick add bar ── -->
+            <div class="quick-add-bar">
+                <input type="text" id="manual-task-input" class="input quick-add-input"
+                       placeholder="Přidat úkol…" maxlength="500" autocomplete="off" />
+                <button id="quick-time-toggle" class="icon-btn quick-time-btn" title="Čas připomínky">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                </button>
+                <button id="confirm-manual" class="quick-add-confirm" title="Přidat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="22" height="22">
                         <line x1="12" y1="5" x2="12" y2="19"/>
                         <line x1="5" y1="12" x2="19" y2="12"/>
                     </svg>
-                    Přidat ručně
                 </button>
             </div>
-
-            <!-- ── Manual add form ── -->
-            <section id="manual-form" class="card hidden">
-                <div class="form-row">
-                    <input type="text" id="manual-task-input" placeholder="Úkol nebo nápad…" class="input" maxlength="500" />
-                </div>
-                <div class="form-row form-row-split">
-                    <div class="edit-field">
-                        <span class="edit-field-label">Připomínka v:</span>
-                        <input type="time" id="manual-time-input" class="input" />
-                    </div>
-                    <div class="form-actions">
-                        <button id="confirm-manual" class="btn btn-primary">Přidat</button>
-                        <button id="cancel-manual" class="btn btn-ghost">Zrušit</button>
-                    </div>
-                </div>
-            </section>
+            <div id="quick-time-row" class="quick-time-row hidden">
+                <span class="quick-time-label">Připomínka v:</span>
+                <input type="time" id="manual-time-input" class="input" />
+            </div>
 
             <!-- ── Tabs ── -->
             <div class="tab-bar">
