@@ -1793,7 +1793,7 @@ async function refreshNotifConnection() {
             try {
                 await db.collection('settings').doc('user').set({ token: fcmToken, summaryTime: state.settings.summaryTime || '19:30' }, { merge: true });
             } catch (err) {
-                if (el) el.innerHTML = `<strong style="color:var(--danger)">✗ Chyba Firestore:</strong> ${err.message}<br>Zkontroluj Security Rules (viz níže).`;
+                if (el) el.innerHTML = `<strong style="color:var(--danger)">✗ Chyba Firestore:</strong> ${escHtml(err.message)}<br>Zkontroluj Security Rules (viz níže).`;
                 showInAppAlert('Chyba Firestore: ' + err.message);
                 return;
             }
@@ -1802,7 +1802,7 @@ async function refreshNotifConnection() {
         updateNotifDiag();
         showInAppAlert('Notifikace obnoveny! Token uložen do Firestore.');
     } catch (err) {
-        if (el) el.innerHTML = `<strong style="color:var(--danger)">Chyba:</strong> ${err.message}`;
+        if (el) el.innerHTML = `<strong style="color:var(--danger)">Chyba:</strong> ${escHtml(err.message)}`;
     }
 }
 
