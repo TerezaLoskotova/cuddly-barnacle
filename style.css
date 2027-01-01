@@ -578,12 +578,12 @@ input[type="date"] {
     padding: 20px 20px 0;
 }
 
-.modal-header h2 { font-size: 1.15rem; font-weight: 700; }
+.modal-header h2 { font-size: 1.3rem; font-weight: 700; }
 
 .modal-body { padding: 16px 20px 24px; }
 
 .summary-heading {
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .06em;
@@ -601,9 +601,9 @@ input[type="date"] {
 }
 
 .summary-list li {
-    padding: 8px 12px;
+    padding: 10px 14px;
     border-radius: 8px;
-    font-size: 0.92rem;
+    font-size: 1rem;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -751,6 +751,40 @@ input[type="date"] {
     color: var(--text-muted);
 }
 
+.note-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.note-edit-btn { color: var(--text-muted); }
+.note-delete-btn { color: var(--text-muted); }
+.note-edit-btn:hover { color: var(--primary) !important; background: var(--primary-light); }
+.note-delete-btn:hover { color: var(--danger) !important; background: #ffeaea; }
+.note-actions .icon-btn svg { width: 22px; height: 22px; }
+
+.note-edit-textarea {
+    width: 100%;
+    font-size: 1rem;
+    line-height: 1.5;
+    border: 1.5px solid var(--primary);
+    border-radius: 8px;
+    padding: 8px 10px;
+    resize: vertical;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.note-edit-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+}
+
 /* ── Recurring badge on task item ─────────────────────── */
 .recurring-badge {
     display: inline-block;
@@ -852,7 +886,7 @@ input[type="date"] {
 }
 
 .recurring-meta {
-    font-size: 0.78rem;
+    font-size: 0.88rem;
     color: var(--mint);
     margin-top: 2px;
 }
@@ -862,7 +896,7 @@ input[type="date"] {
 /* ── Hours modal ───────────────────────────────────────── */
 .hrs-section { margin-bottom: 4px; }
 .hrs-section-title {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -871,14 +905,14 @@ input[type="date"] {
 }
 .hrs-inputs { display: flex; flex-direction: column; gap: 10px; }
 .hrs-input-row { display: flex; align-items: center; gap: 10px; }
-.hrs-label { min-width: 58px; font-weight: 600; font-size: 0.95rem; }
+.hrs-label { min-width: 68px; font-weight: 600; font-size: 1rem; }
 .hrs-num { width: 80px; text-align: right; flex-shrink: 0; }
-.hrs-unit { color: var(--text-muted); font-size: 0.9rem; }
+.hrs-unit { color: var(--text-muted); font-size: 1rem; }
 .hrs-row {
     display: flex;
     justify-content: space-between;
-    padding: 5px 0;
-    font-size: 0.95rem;
+    padding: 7px 0;
+    font-size: 1rem;
     border-bottom: 1px solid var(--border);
 }
 .hrs-row:last-child { border-bottom: none; }
@@ -886,7 +920,7 @@ input[type="date"] {
 .hrs-target-label {
     display: flex;
     justify-content: space-between;
-    font-size: 0.9rem;
+    font-size: 1rem;
     margin-bottom: 5px;
 }
 .hrs-bar {

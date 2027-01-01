@@ -53,6 +53,22 @@ function initDefaultRecurring() {
     save();
 }
 
+function migrateSummaryTime() {
+    if (localStorage.getItem('vd_summary_migrated_1930')) return;
+    if (state.settings.summaryTime === '21:00') {
+        state.settings.summaryTime = '19:30';
+        save();
+    }
+    localStorage.setItem('vd_summary_migrated_1930', '1');
+}
+
+function migrateParishCleanup() {
+    if (localStorage.getItem('vd_parish_cleanup_1')) return;
+    state.parishItems = state.parishItems.filter(p => p.id !== 'p1' && p.text !== 'Zavolat tiskárně');
+    save();
+    localStorage.setItem('vd_parish_cleanup_1', '1');
+}
+
 function initSeedNotes() {
     if (localStorage.getItem('vd_notes_seeded')) return;
     state.notes.unshift({
@@ -88,7 +104,7 @@ const state = {
     tasks:          JSON.parse(localStorage.getItem('vd_tasks')         || '[]'),
     notes:          JSON.parse(localStorage.getItem('vd_notes')         || '[]'),
     recurring:      JSON.parse(localStorage.getItem('vd_recurring')     || '[]'),
-    settings:       JSON.parse(localStorage.getItem('vd_settings')      || '{"summaryTime":"21:00","autoRollover":true}'),
+    settings:       JSON.parse(localStorage.getItem('vd_settings')      || '{"summaryTime":"19:30","autoRollover":true}'),
     parishItems:    JSON.parse(localStorage.getItem('vd_parish_items')  || 'null') || PARISH_DEFAULT_ITEMS,
     parishDone:     JSON.parse(localStorage.getItem('vd_parish_done')   || '{}'),
     hours:          JSON.parse(localStorage.getItem('vd_hours')         || '{}'),
@@ -230,7 +246,7 @@ function syncSettingsToFirestore() {
     if (!db || !fcmToken) return;
     db.collection('settings').doc('user').set({
         token:       fcmToken,
-        summaryTime: state.settings.summaryTime || '21:00',
+        summaryTime: state.settings.summaryTime || '19:30',
     }, { merge: true }).catch(() => {});
 }
 
@@ -1291,24 +1307,72 @@ function renderNotes() {
 
         li.innerHTML = `
             <div class="note-body">
-                <div class="note-text">${escHtml(note.text)}</div>
+                <div class="note-text" data-id="${note.id}">${escHtml(note.text)}</div>
                 <div class="note-time">${dateLabel}</div>
             </div>
-            <button class="task-delete" data-id="${note.id}" aria-label="Smazat">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="3 6 5 6 21 6"/>
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                    <path d="M10 11v6M14 11v6"/>
-                    <path d="M9 6V4h6v2"/>
-                </svg>
-            </button>
+            <div class="note-actions">
+                <button class="note-edit-btn icon-btn" data-id="${note.id}" aria-label="Upravit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                    </svg>
+                </button>
+                <button class="note-delete-btn icon-btn" data-id="${note.id}" aria-label="Smazat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                        <path d="M10 11v6M14 11v6"/>
+                        <path d="M9 6V4h6v2"/>
+                    </svg>
+                </button>
+            </div>
         `;
         list.appendChild(li);
     });
 
-    list.querySelectorAll('.task-delete').forEach(btn => {
+    list.querySelectorAll('.note-delete-btn').forEach(btn => {
         btn.addEventListener('click', () => deleteNote(btn.dataset.id));
     });
+
+    list.querySelectorAll('.note-edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => startNoteEdit(btn.dataset.id));
+    });
+}
+
+function startNoteEdit(id) {
+    const note = state.notes.find(n => n.id === id);
+    if (!note) return;
+    const textEl = document.querySelector(`.note-text[data-id="${id}"]`);
+    if (!textEl) return;
+
+    const li = textEl.closest('.note-item');
+    li.classList.add('editing');
+
+    const ta = document.createElement('textarea');
+    ta.className = 'note-edit-textarea';
+    ta.value = note.text;
+    ta.rows = Math.max(2, (note.text.match(/\n/g) || []).length + 2);
+
+    const actions = document.createElement('div');
+    actions.className = 'note-edit-actions';
+    actions.innerHTML = `
+        <button class="btn btn-primary btn-sm note-save-btn">Uložit</button>
+        <button class="btn btn-ghost btn-sm note-cancel-btn">Zrušit</button>
+    `;
+
+    textEl.replaceWith(ta);
+    li.querySelector('.note-actions').after(actions);
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+
+    actions.querySelector('.note-save-btn').addEventListener('click', () => {
+        const newText = ta.value.trim();
+        if (!newText) return;
+        note.text = newText;
+        save();
+        renderNotes();
+    });
+    actions.querySelector('.note-cancel-btn').addEventListener('click', () => renderNotes());
 }
 
 function escHtml(str) {
@@ -1680,7 +1744,7 @@ function renderSearchResults(query) {
 
 // ── Settings modal ─────────────────────────────────────────
 function openSettingsModal() {
-    document.getElementById('summary-time-input').value    = state.settings.summaryTime || '21:00';
+    document.getElementById('summary-time-input').value    = state.settings.summaryTime || '19:30';
     document.getElementById('auto-rollover-input').checked = state.settings.autoRollover !== false;
     document.getElementById('settings-modal').classList.remove('hidden');
     updateNotifDiag();
@@ -1727,7 +1791,7 @@ async function refreshNotifConnection() {
         // test Firestore write
         if (db) {
             try {
-                await db.collection('settings').doc('user').set({ token: fcmToken, summaryTime: state.settings.summaryTime || '21:00' }, { merge: true });
+                await db.collection('settings').doc('user').set({ token: fcmToken, summaryTime: state.settings.summaryTime || '19:30' }, { merge: true });
             } catch (err) {
                 if (el) el.innerHTML = `<strong style="color:var(--danger)">✗ Chyba Firestore:</strong> ${err.message}<br>Zkontroluj Security Rules (viz níže).`;
                 showInAppAlert('Chyba Firestore: ' + err.message);
@@ -1747,7 +1811,7 @@ function closeSettingsModal() {
 }
 
 function saveSettings() {
-    state.settings.summaryTime     = document.getElementById('summary-time-input').value || '21:00';
+    state.settings.summaryTime     = document.getElementById('summary-time-input').value || '19:30';
     state.settings.autoRollover    = document.getElementById('auto-rollover-input').checked;
     state.settings.lastSummaryDate = null;
     save();
@@ -1839,6 +1903,8 @@ function navigateDate(delta) {
 function init() {
     initDefaultRecurring();
     initSeedNotes();
+    migrateSummaryTime();
+    migrateParishCleanup();
     cleanupOrphanedRecurringTasks();
     spawnRecurringTasks();
     renderDateNav();
