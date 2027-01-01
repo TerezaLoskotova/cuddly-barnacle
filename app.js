@@ -3,7 +3,7 @@
    ────────────────────────────────────────────────────────── */
 
 // ── Recurring defaults (bump version to reset users to new schedule) ──
-const RECURRING_VERSION = 4;
+const RECURRING_VERSION = 5;
 
 // 0=Ne, 1=Po, 2=Út, 3=St, 4=Čt, 5=Pá, 6=So
 const DEFAULT_RECURRING = [
@@ -17,6 +17,7 @@ const DEFAULT_RECURRING = [
     { text: 'Článek na můj web',   days: null,            intervalDays: 14,   startDate: '2027-01-17', monthDay: null, reminder: null },
     { text: 'Měsíčník',            days: null,            intervalDays: null, startDate: null, monthDay: 7,    reminder: null },
     { text: 'Kontrola úkolů',      days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: '11:45' },
+    { text: 'Zápis hodin',         days: [1, 2, 3, 4, 5], intervalDays: null, startDate: null, monthDay: null, reminder: '18:00' },
 ];
 
 function initDefaultRecurring() {
@@ -91,6 +92,7 @@ const state = {
     settings:       JSON.parse(localStorage.getItem('vd_settings')      || '{"summaryTime":"21:00","autoRollover":true}'),
     parishItems:    JSON.parse(localStorage.getItem('vd_parish_items')  || 'null') || PARISH_DEFAULT_ITEMS,
     parishDone:     JSON.parse(localStorage.getItem('vd_parish_done')   || '{}'),
+    hours:          JSON.parse(localStorage.getItem('vd_hours')         || '{}'),
     currentDate:    todayStr(),   // YYYY-MM-DD string being viewed
     activeTab:      'tasks',      // 'tasks' | 'notes' | 'parish'
     parsedVoice:    null,         // { text, reminder, type, days? }
@@ -134,6 +136,7 @@ function save() {
     localStorage.setItem('vd_settings',      JSON.stringify(state.settings));
     localStorage.setItem('vd_parish_items',  JSON.stringify(state.parishItems));
     localStorage.setItem('vd_parish_done',   JSON.stringify(state.parishDone));
+    localStorage.setItem('vd_hours',         JSON.stringify(state.hours));
 }
 
 function currentMonthStr() {
@@ -1179,6 +1182,91 @@ function renderTasks() {
     });
 }
 
+// ── Hours tracking ─────────────────────────────────────────
+function getWeekDates(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const dow = d.getDay(); // 0=Sun
+    const diffToMon = dow === 0 ? -6 : 1 - dow;
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+        const dd = new Date(d);
+        dd.setDate(d.getDate() + diffToMon + i);
+        const y = dd.getFullYear(), mo = String(dd.getMonth()+1).padStart(2,'0'), da = String(dd.getDate()).padStart(2,'0');
+        dates.push(`${y}-${mo}-${da}`);
+    }
+    return dates;
+}
+
+function getMonthDates(monthStr) {
+    const [y, m] = monthStr.split('-').map(Number);
+    const days = new Date(y, m, 0).getDate();
+    const dates = [];
+    for (let i = 1; i <= days; i++) dates.push(`${monthStr}-${String(i).padStart(2,'0')}`);
+    return dates;
+}
+
+function sumHours(dates) {
+    return dates.reduce((acc, d) => {
+        const e = state.hours[d] || {};
+        return { reddit: acc.reddit + (e.reddit || 0), nadace: acc.nadace + (e.nadace || 0) };
+    }, { reddit: 0, nadace: 0 });
+}
+
+function fmtH(n) {
+    if (n === 0) return '0';
+    return n % 1 === 0 ? String(n) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+}
+
+function renderHoursModal() {
+    const today = todayStr();
+    const entry = state.hours[today] || {};
+
+    const d = new Date(today + 'T00:00:00');
+    const days   = ['neděle','pondělí','úterý','středa','čtvrtek','pátek','sobota'];
+    const months = ['ledna','února','března','dubna','května','června',
+                    'července','srpna','září','října','listopadu','prosince'];
+    document.getElementById('hours-today-label').textContent =
+        `${days[d.getDay()]} ${d.getDate()}. ${months[d.getMonth()]}`;
+
+    const ri = document.getElementById('hours-reddit');
+    const ni = document.getElementById('hours-nadace');
+    ri.value = entry.reddit != null ? entry.reddit : '';
+    ni.value = entry.nadace != null ? entry.nadace : '';
+
+    // Week
+    const wk = sumHours(getWeekDates(today));
+    document.getElementById('hours-week-summary').innerHTML =
+        `<div class="hrs-row"><span>Reddit</span><strong>${fmtH(wk.reddit)} h</strong></div>` +
+        `<div class="hrs-row"><span>Nadace</span><strong>${fmtH(wk.nadace)} h</strong></div>`;
+
+    // Month
+    const monthStr = today.slice(0, 7);
+    const mo = sumHours(getMonthDates(monthStr));
+    const mName = `${months[d.getMonth()]} ${d.getFullYear()}`;
+    document.getElementById('hours-month-heading').textContent = mName;
+
+    const rPct = Math.min(100, Math.round((mo.reddit / 18) * 100));
+    const nPct = Math.min(100, Math.round((mo.nadace / 80) * 100));
+
+    document.getElementById('hours-month-summary').innerHTML =
+        `<div class="hrs-target-row">
+            <div class="hrs-target-label"><span>Reddit</span><span>${fmtH(mo.reddit)} / 18 h</span></div>
+            <div class="hrs-bar"><div class="hrs-fill" style="width:${rPct}%"></div></div>
+         </div>
+         <div class="hrs-target-row">
+            <div class="hrs-target-label"><span>Nadace</span><span>${fmtH(mo.nadace)} / 80 h</span></div>
+            <div class="hrs-bar"><div class="hrs-fill hrs-fill-green" style="width:${nPct}%"></div></div>
+         </div>`;
+}
+
+function openHoursModal() {
+    renderHoursModal();
+    document.getElementById('hours-modal').classList.remove('hidden');
+}
+function closeHoursModal() {
+    document.getElementById('hours-modal').classList.add('hidden');
+}
+
 // ── Render: Notes ──────────────────────────────────────────
 function renderNotes() {
     const list  = document.getElementById('note-list');
@@ -1829,6 +1917,22 @@ function init() {
     document.getElementById('close-recurring').addEventListener('click', closeRecurringModal);
     document.getElementById('recurring-modal').addEventListener('click', e => {
         if (e.target === e.currentTarget) closeRecurringModal();
+    });
+
+    // Hours modal
+    document.getElementById('hours-btn').addEventListener('click', openHoursModal);
+    document.getElementById('close-hours').addEventListener('click', closeHoursModal);
+    document.getElementById('hours-modal').addEventListener('click', e => {
+        if (e.target === e.currentTarget) closeHoursModal();
+    });
+    document.getElementById('save-hours').addEventListener('click', () => {
+        const today  = todayStr();
+        const reddit = parseFloat(document.getElementById('hours-reddit').value) || 0;
+        const nadace = parseFloat(document.getElementById('hours-nadace').value) || 0;
+        state.hours[today] = { reddit, nadace };
+        save();
+        renderHoursModal();
+        showInAppAlert('Uloženo ✓');
     });
 
     // Day picker buttons
