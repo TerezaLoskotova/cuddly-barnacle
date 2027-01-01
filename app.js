@@ -1684,6 +1684,63 @@ function openSettingsModal() {
     document.getElementById('summary-time-input').value    = state.settings.summaryTime || '21:00';
     document.getElementById('auto-rollover-input').checked = state.settings.autoRollover !== false;
     document.getElementById('settings-modal').classList.remove('hidden');
+    updateNotifDiag();
+}
+
+function updateNotifDiag() {
+    const el = document.getElementById('notif-diag');
+    if (!el) return;
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    const token = localStorage.getItem('fcm_token');
+    const tokenShort = token ? token.slice(0, 20) + '…' : 'nenalezen';
+    let html = '';
+    if (perm === 'granted') {
+        html += `<strong style="color:var(--success)">✓ Notifikace povoleny</strong><br>`;
+    } else if (perm === 'denied') {
+        html += `<strong style="color:var(--danger)">✗ Notifikace zakázány v prohlížeči</strong> – povolte v nastavení Chrome/Android a pak klikněte „Obnovit připojení".<br>`;
+    } else {
+        html += `<strong style="color:var(--text-muted)">Notifikace nejsou povoleny</strong><br>`;
+    }
+    html += `FCM token: <span style="font-size:0.8rem;color:var(--text-muted)">${tokenShort}</span><br>`;
+    if (!token) {
+        html += `<span style="color:var(--danger)">Token není uložen – notifikace nepřicházejí!</span>`;
+    }
+    el.innerHTML = html;
+}
+
+async function refreshNotifConnection() {
+    const el = document.getElementById('notif-diag');
+    if (el) el.textContent = 'Obnovuji…';
+    try {
+        let perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+        if (perm === 'default') {
+            perm = await Notification.requestPermission();
+        }
+        if (perm !== 'granted') {
+            if (el) el.innerHTML = '<strong style="color:var(--danger)">✗ Notifikace nejsou povoleny.</strong> Povolte je v nastavení prohlížeče.';
+            return;
+        }
+        await initFCM();
+        if (!fcmToken) {
+            if (el) el.innerHTML = '<strong style="color:var(--danger)">✗ Nepodařilo se získat FCM token.</strong> Zkontroluj pravidla Firestore a VAPID klíč.';
+            return;
+        }
+        // test Firestore write
+        if (db) {
+            try {
+                await db.collection('settings').doc('user').set({ token: fcmToken, summaryTime: state.settings.summaryTime || '21:00' }, { merge: true });
+            } catch (err) {
+                if (el) el.innerHTML = `<strong style="color:var(--danger)">✗ Chyba Firestore:</strong> ${err.message}<br>Zkontroluj Security Rules (viz níže).`;
+                showInAppAlert('Chyba Firestore: ' + err.message);
+                return;
+            }
+        }
+        await syncAllRemindersToFirestore();
+        updateNotifDiag();
+        showInAppAlert('Notifikace obnoveny! Token uložen do Firestore.');
+    } catch (err) {
+        if (el) el.innerHTML = `<strong style="color:var(--danger)">Chyba:</strong> ${err.message}`;
+    }
 }
 
 function closeSettingsModal() {
@@ -1896,6 +1953,21 @@ function init() {
     document.getElementById('close-settings').addEventListener('click', closeSettingsModal);
     document.getElementById('save-settings').addEventListener('click',  saveSettings);
     document.getElementById('export-btn').addEventListener('click', exportData);
+    document.getElementById('refresh-notif-btn').addEventListener('click', refreshNotifConnection);
+    document.getElementById('test-notif-btn').addEventListener('click', () => {
+        if (Notification.permission !== 'granted') {
+            showInAppAlert('Notifikace nejsou povoleny.');
+            return;
+        }
+        navigator.serviceWorker.ready.then(reg => {
+            reg.showNotification('Test připomínky', {
+                body: 'Notifikace fungují správně!',
+                icon: '/cuddly-barnacle/icon-192.png',
+            });
+        }).catch(() => {
+            new Notification('Test připomínky', { body: 'Notifikace fungují správně!' });
+        });
+    });
     document.getElementById('import-file').addEventListener('change', e => {
         importData(e.target.files[0]);
         e.target.value = ''; // reset so same file can be imported again if needed
